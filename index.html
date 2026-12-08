@@ -1,0 +1,1206 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetWatch - Dashboard</title>
+
+<style>
+:root {
+    --bg:#0c1222;
+    --card:#151e32;
+    --card2:#1b2941;
+    --line:#293752;
+    --text:#e5ecf8;
+    --muted:#8998b5;
+    --blue:#60a5fa;
+    --cyan:#4dd6cc;
+    --green:#42d6a0;
+    --yellow:#f3bd61;
+    --red:#f16c7d;
+    --purple:#a994f2;
+}
+
+* { box-sizing:border-box; }
+
+body {
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font:14px/1.5 Arial,sans-serif;
+}
+
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+
+#loader {
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    background:radial-gradient(circle at center,#131e33 0%,#0c1222 70%);
+    transition:opacity .45s ease,visibility .45s ease;
+}
+
+#loader.hidden {
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+}
+
+.loader-ring {
+    width:64px;
+    height:64px;
+    border-radius:50%;
+    border:4px solid rgba(77,214,204,.15);
+    border-top-color:var(--cyan);
+    border-right-color:var(--blue);
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform:rotate(360deg); }
+}
+
+.loader-text {
+    color:var(--muted);
+    font-size:13px;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+}
+
+.loader-text span { color:var(--cyan); }
+
+.layout {
+    display:grid;
+    grid-template-columns:230px 1fr;
+    min-height:100vh;
+}
+
+.sidebar {
+    background:#10192b;
+    border-right:1px solid var(--line);
+    padding:25px 16px;
+    display:flex;
+    flex-direction:column;
+}
+
+.brand {
+    font-size:22px;
+    font-weight:bold;
+    padding:5px 10px 30px;
+}
+
+.brand span { color:var(--cyan); }
+
+.nav-title {
+    color:var(--muted);
+    font-size:11px;
+    text-transform:uppercase;
+    margin:15px 10px 8px;
+}
+
+.nav a {
+    display:block;
+    color:var(--muted);
+    text-decoration:none;
+    padding:12px;
+    border-radius:9px;
+    margin:4px 0;
+}
+
+.nav a:hover,.nav a.active {
+    background:var(--card2);
+    color:white;
+}
+
+.sidebar-footer {
+    margin-top:auto;
+    padding:14px;
+    background:var(--card);
+    border-radius:10px;
+    color:var(--green);
+    font-size:12px;
+}
+
+main {
+    padding:28px;
+    max-width:1600px;
+    width:100%;
+    margin:auto;
+}
+
+.header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:15px;
+    margin-bottom:25px;
+}
+
+h1 { margin:0; font-size:27px; }
+h2 { font-size:16px; margin:0 0 15px; }
+h3 { font-size:14px; }
+
+.subtitle,.small { color:var(--muted); }
+.subtitle { margin-top:5px; }
+.small { font-size:11px; }
+
+.actions,.toolbar {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+}
+
+.btn {
+    padding:9px 13px;
+    border-radius:8px;
+    background:var(--card2);
+    color:var(--text);
+    border:1px solid var(--line);
+}
+
+.btn:hover { border-color:var(--blue); }
+
+.btn.primary {
+    background:var(--blue);
+    color:#10192b;
+    font-weight:bold;
+}
+
+.btn.danger {
+    background:#472630;
+    color:var(--red);
+    border-color:#703744;
+}
+
+.btn:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:14px;
+    margin-bottom:16px;
+}
+
+.card {
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:13px;
+    padding:19px;
+    min-width:0;
+}
+
+.card-label { color:var(--muted); font-size:12px; }
+
+.big {
+    font-size:31px;
+    font-weight:bold;
+    margin:7px 0;
+}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:15px;
+    margin-bottom:16px;
+}
+
+.section-title {
+    font-size:19px;
+    margin:28px 0 14px;
+}
+
+.row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 100px 55px 48px;
+    gap:10px;
+    align-items:center;
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+}
+
+.row:last-child { border:0; }
+
+.row-name {
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
+.bar {
+    height:7px;
+    background:var(--line);
+    border-radius:10px;
+    overflow:hidden;
+}
+
+.bar i {
+    display:block;
+    height:100%;
+    background:var(--blue);
+}
+
+.num,.pct {
+    text-align:right;
+    color:var(--muted);
+    font-size:12px;
+}
+
+.metric {
+    display:flex;
+    justify-content:space-between;
+    padding:11px 0;
+    border-bottom:1px solid var(--line);
+}
+
+.metric span { color:var(--muted); }
+
+.tag {
+    display:inline-block;
+    padding:4px 9px;
+    border-radius:5px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.green { color:var(--green); background:#173b34; }
+.yellow { color:var(--yellow); background:#44371e; }
+.red { color:var(--red); background:#472630; }
+.blue { color:var(--blue); background:#203854; }
+.purple { color:var(--purple); background:#352d50; }
+
+.blocked-tag {
+    color:#fff;
+    background:var(--red);
+    margin-left:6px;
+}
+
+.search,.filter {
+    background:#0e1729;
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:10px;
+}
+
+.search { flex:1; min-width:160px; }
+
+.ip-row {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:12px 0;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+}
+
+.ip-row:hover { background:var(--card2); }
+
+.ip-row.blocked {
+    opacity:.85;
+    background:rgba(241,108,125,.06);
+}
+
+.ip-address {
+    font-weight:bold;
+    overflow-wrap:anywhere;
+}
+
+.ip-detail { color:var(--muted); font-size:11px; }
+
+.empty { color:var(--muted); padding:15px 0; }
+
+.status { color:var(--green); font-size:12px; }
+
+.modal {
+    display:none;
+    position:fixed;
+    inset:0;
+    background:#000b;
+    z-index:10;
+    justify-content:center;
+    align-items:center;
+    padding:15px;
+}
+
+.modal-content {
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    width:100%;
+    max-width:500px;
+    padding:23px;
+    max-height:85vh;
+    overflow:auto;
+}
+
+.modal-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.close {
+    background:transparent;
+    color:var(--muted);
+    font-size:24px;
+    border:0;
+}
+
+.modal-actions {
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    flex-wrap:wrap;
+}
+
+.modal-actions .btn {
+    flex:1;
+    min-width:140px;
+    text-align:center;
+    padding:11px 14px;
+}
+
+.btn.block {
+    background:var(--red);
+    color:#fff;
+    border:1px solid #b04b5b;
+    font-weight:bold;
+}
+
+.btn.unblock {
+    background:var(--green);
+    color:#10192b;
+    border:1px solid #2c9c74;
+    font-weight:bold;
+}
+
+body.light {
+    --bg:#edf2fa;
+    --card:#fff;
+    --card2:#e5edf8;
+    --line:#d6e0ef;
+    --text:#17243a;
+    --muted:#687891;
+}
+
+body.light .sidebar { background:#f7faff; }
+body.light .search,body.light .filter { background:white; }
+
+@media(max-width:1000px) {
+    .cards { grid-template-columns:repeat(2,1fr); }
+}
+
+@media(max-width:750px) {
+    .layout { grid-template-columns:1fr; }
+    .sidebar { padding:12px; }
+    .brand { padding:5px 10px; }
+    .nav { display:flex; overflow-x:auto; }
+    .nav-title,.sidebar-footer { display:none; }
+    .nav a { white-space:nowrap; }
+    main { padding:17px; }
+    .grid { grid-template-columns:1fr; }
+}
+
+@media(max-width:450px) {
+    .cards { grid-template-columns:1fr 1fr; gap:8px; }
+    .card { padding:12px; }
+    .big { font-size:24px; }
+    .row { grid-template-columns:1fr 45px 40px; }
+    .bar { display:none; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text">NET<span>WATCH</span> · se încarcă...</div>
+</div>
+
+<div class="layout">
+
+<aside class="sidebar">
+    <div class="brand">NET<span>WATCH</span></div>
+
+    <div class="nav-title">Monitorizare</div>
+    <nav class="nav">
+        <a class="active" href="/">▦ Dashboard</a>
+        <a href="/acasa">⌂ Acasă</a>
+        <a href="/test">⌁ Test trafic</a>
+    </nav>
+
+    <div class="nav-title">Sistem</div>
+    <nav class="nav">
+        <a href="#traffic">◉ Analiza traficului</a>
+        <a href="#security">◈ Securitate</a>
+        <a href="#classification">▤ Clasificare IP</a>
+        <a href="#blocked-section">⊘ IP-uri blocate</a>
+    </nav>
+
+    <div class="sidebar-footer">
+        ● Sistem de monitorizare<br>
+        Actualizare automată activă
+    </div>
+</aside>
+
+<main>
+
+<header class="header">
+    <div>
+        <h1>Dashboard</h1>
+        <div class="subtitle">Monitorizare și analiză trafic Nginx</div>
+    </div>
+
+    <div class="actions">
+        <span class="status" id="connection">● Conectare...</span>
+        <button class="btn" id="pauseBtn">Ⅱ Pauză</button>
+        <button class="btn" id="refreshBtn">↻ Refresh</button>
+        <button class="btn" id="themeBtn">◐ Temă</button>
+        <button class="btn primary" id="exportBtn">↓ Export CSV</button>
+        <button class="btn danger" id="resetBtn">↻ Reset Database</button>
+    </div>
+</header>
+
+<section class="cards">
+    <div class="card">
+        <div class="card-label">Accesări totale</div>
+        <div class="big" id="total">0</div>
+        <div class="small">Cereri înregistrate</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Pagini diferite</div>
+        <div class="big" id="unique">0</div>
+        <div class="small">URL-uri distincte</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Cereri cu erori</div>
+        <div class="big" id="errors">0%</div>
+        <div class="small" id="error-count">0 erori</div>
+    </div>
+    <div class="card">
+        <div class="card-label">IP-uri observate</div>
+        <div class="big" id="ip-count">0</div>
+        <div class="small">Adrese unice</div>
+    </div>
+</section>
+
+<section class="grid">
+    <div class="card">
+        <h2>Coduri HTTP</h2>
+        <div id="statuses"></div>
+    </div>
+    <div class="card">
+        <h2>Metode HTTP</h2>
+        <div id="methods"></div>
+    </div>
+</section>
+
+<div class="card">
+    <h2>Pagini cele mai vizitate</h2>
+    <div id="paths"></div>
+</div>
+
+<h2 class="section-title" id="traffic">Analiza traficului</h2>
+
+<section class="grid">
+    <div class="card">
+        <h2>Moving Average</h2>
+        <div class="metric"><span>Cereri curente</span><strong id="ma-current">0</strong></div>
+        <div class="metric"><span>Media mobilă</span><strong id="ma-average">0</strong></div>
+        <div class="metric"><span>Stare</span><span id="ma-status" class="tag green">Normal</span></div>
+    </div>
+
+    <div class="card">
+        <h2>Leaky Bucket</h2>
+        <div class="metric"><span>IP-uri monitorizate</span><strong id="bucket-count">0</strong></div>
+        <div class="metric"><span>Cereri respinse de simulare</span><strong id="bucket-blocked">0</strong></div>
+        <div class="metric"><span>Nivel maxim</span><strong id="bucket-level">0 / 20</strong></div>
+    </div>
+</section>
+
+<h2 class="section-title" id="security">Detectarea traficului suspect</h2>
+
+<section class="grid">
+    <div class="card">
+        <h2>Sliding Window + Threshold</h2>
+        <div class="small">Peste 30 cereri în 60 secunde.</div>
+        <div id="suspect-ips"></div>
+    </div>
+    <div class="card">
+        <h2>Isolation Forest</h2>
+        <div class="small">Detectarea comportamentelor neobișnuite.</div>
+        <div id="isolation-ips"></div>
+    </div>
+</section>
+
+<h2 class="section-title" id="classification">Clasificarea IP-urilor</h2>
+
+<section class="grid">
+    <div class="card">
+        <h2>Rule-Based Scoring</h2>
+        <div class="toolbar">
+            <input id="ruleSearch" class="search" placeholder="Caută IP...">
+            <select id="riskFilter" class="filter">
+                <option value="all">Toate</option>
+                <option value="Low Risk">Low Risk</option>
+                <option value="Medium Risk">Medium Risk</option>
+                <option value="High Risk">High Risk</option>
+            </select>
+        </div>
+        <div id="rule-ips"></div>
+    </div>
+    <div class="card">
+        <h2>Decision Tree</h2>
+        <div class="small">Clasificare realizată prin arborele de decizie.</div>
+        <div id="tree-ips"></div>
+    </div>
+</section>
+
+<h2 class="section-title" id="blocked-section">IP-uri blocate</h2>
+
+<section class="grid">
+    <div class="card">
+        <h2>Administrare IP-uri</h2>
+        <div class="metric">
+            <span>Total IP-uri blocate</span>
+            <strong id="blocked-count">0</strong>
+        </div>
+
+        <div class="toolbar" style="margin-top:15px">
+            <input id="newBlockedIP" class="search" placeholder="Introdu IP-ul...">
+            <button class="btn danger" id="addBlockedBtn">+ Blochează</button>
+        </div>
+
+        <div class="small" id="blocked-message" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+        <h2>Lista IP-urilor blocate</h2>
+        <div class="small">Adresele adăugate manual în lista de blocare.</div>
+        <div id="blocked-ips"></div>
+    </div>
+</section>
+
+<div class="small" style="text-align:center;margin-top:25px">
+    NetWatch · Nginx · Python · Elasticsearch<br>
+    <span id="last-update">Așteaptă date...</span>
+</div>
+
+</main>
+</div>
+
+<div class="modal" id="ipModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Detalii IP</h2>
+            <button class="close" id="closeModal">×</button>
+        </div>
+        <div id="ipDetails"></div>
+        <div class="modal-actions" id="modalActions"></div>
+    </div>
+</div>
+
+<script>
+"use strict";
+
+const API_URL = "/api/stats";
+const RESET_URL = "/api/reset";
+const BLOCKED_URL = "/api/blocked";
+const BLOCK_URL = "/api/block";
+const UNBLOCK_URL = "/api/unblock";
+
+const $ = id => document.getElementById(id);
+const nr = n => Number(n || 0).toLocaleString("ro-RO");
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+let data = null;
+let paused = false;
+let resetting = false;
+let refreshing = false;
+let timer = null;
+let currentIP = null;
+let blockedIPs = [];
+
+const descriptions = {
+    200:"OK",201:"Created",204:"No Content",
+    301:"Moved Permanently",302:"Found",304:"Not Modified",
+    400:"Bad Request",401:"Unauthorized",403:"Forbidden",
+    404:"Not Found",405:"Method Not Allowed",
+    429:"Too Many Requests",500:"Internal Server Error",
+    502:"Bad Gateway",503:"Service Unavailable"
+};
+
+const methods = {
+    GET:"GET · Citire",
+    POST:"POST · Trimitere",
+    PUT:"PUT · Actualizare",
+    DELETE:"DELETE · Ștergere",
+    HEAD:"HEAD · Verificare",
+    OPTIONS:"OPTIONS · Opțiuni",
+    TRACE:"TRACE · Diagnostic"
+};
+
+/* NAVIGARE */
+
+function setupNavigation() {
+    const current = location.pathname.replace(/\/+$/, "") || "/";
+
+    document.querySelectorAll(".nav a").forEach(link => {
+        const target = new URL(link.href, location.origin);
+
+        if(target.origin !== location.origin) return;
+
+        const path = target.pathname.replace(/\/+$/, "") || "/";
+
+        if(path === current) {
+            link.classList.add("active");
+        } else {
+            link.classList.remove("active");
+        }
+    });
+}
+
+setupNavigation();
+
+/* LOADER */
+
+function hideLoader() {
+    const loader = $("loader");
+    if(!loader) return;
+
+    loader.classList.add("hidden");
+    setTimeout(() => loader.remove(), 500);
+}
+
+window.addEventListener("load", () => setTimeout(hideLoader, 500));
+
+/* HTTP */
+
+async function requestJSON(url, options = {}) {
+    const response = await fetch(url, {
+        cache:"no-store",
+        ...options
+    });
+
+    const text = await response.text();
+
+    let result;
+
+    try {
+        result = text ? JSON.parse(text) : {};
+    } catch {
+        throw new Error("Răspuns invalid. HTTP " + response.status);
+    }
+
+    if(!response.ok) {
+        throw new Error(
+            result.error || result.message || "HTTP " + response.status
+        );
+    }
+
+    return result;
+}
+
+function list(id, items) {
+    $(id).innerHTML = items.length
+        ? items.join("")
+        : '<div class="empty">Nu există date disponibile.</div>';
+}
+
+function createRow(name, count, percentage) {
+    const p = Math.max(0, Number(percentage) || 0);
+
+    return `
+        <div class="row">
+            <span class="row-name" title="${esc(name)}">${esc(name)}</span>
+            <span class="bar"><i style="width:${Math.min(p,100)}%"></i></span>
+            <span class="num">${nr(count)}</span>
+            <span class="pct">${p.toFixed(1)}%</span>
+        </div>`;
+}
+
+function isBlocked(ip) {
+    return blockedIPs.includes(ip);
+}
+
+function createIP(ip, detail, label, color) {
+    const blocked = isBlocked(ip);
+
+    const tag = blocked
+        ? '<span class="tag blocked-tag">BLOCAT</span>'
+        : `<span class="tag ${color}">${esc(label)}</span>`;
+
+    return `
+        <div class="ip-row${blocked ? " blocked" : ""}" data-ip="${esc(ip)}">
+            <div>
+                <div class="ip-address">${esc(ip)}</div>
+                <div class="ip-detail">${esc(detail)}</div>
+            </div>
+            ${tag}
+        </div>`;
+}
+
+/* IP-URI BLOCATE */
+
+async function loadBlockedIPs() {
+    const result = await requestJSON(BLOCKED_URL);
+
+    blockedIPs = Array.isArray(result.blocked_ips)
+        ? result.blocked_ips
+        : [];
+
+    renderBlockedIPs();
+}
+
+function renderBlockedIPs() {
+    $("blocked-count").textContent = nr(blockedIPs.length);
+
+    list("blocked-ips", blockedIPs.map(ip => `
+        <div class="ip-row blocked">
+            <div>
+                <div class="ip-address">${esc(ip)}</div>
+                <div class="ip-detail">IP blocat manual</div>
+            </div>
+            <button class="btn unblock" data-unblock="${esc(ip)}">
+                Deblochează
+            </button>
+        </div>
+    `));
+}
+
+async function changeBlockedStatus(ip, block) {
+    try {
+        const result = await requestJSON(
+            block ? BLOCK_URL : UNBLOCK_URL,
+            {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({ip})
+            }
+        );
+
+        if(Array.isArray(result.blocked_ips)) {
+            blockedIPs = result.blocked_ips;
+        } else {
+            await loadBlockedIPs();
+        }
+
+        renderBlockedIPs();
+
+        if(data) updateDashboard(data);
+
+        if(currentIP === ip) openIP(ip);
+
+        $("blocked-message").textContent = result.message || "Operație realizată.";
+        $("blocked-message").style.color = "var(--green)";
+
+        return true;
+
+    } catch(error) {
+        $("blocked-message").textContent = error.message;
+        $("blocked-message").style.color = "var(--red)";
+        return false;
+    }
+}
+
+async function addBlockedIP() {
+    const ip = $("newBlockedIP").value.trim();
+
+    if(!ip) {
+        $("blocked-message").textContent = "Introdu o adresă IP.";
+        return;
+    }
+
+    if(isBlocked(ip)) {
+        $("blocked-message").textContent = "IP deja blocat.";
+        return;
+    }
+
+    if(await changeBlockedStatus(ip, true)) {
+        $("newBlockedIP").value = "";
+    }
+}
+
+/* MODAL IP */
+
+function openIP(ip) {
+    if(!data) return;
+
+    currentIP = ip;
+
+    const requests = data.ips?.[ip] || 0;
+    const rule = data.rule_based_classification?.[ip] || {};
+    const bucket = data.leaky_bucket?.[ip] || {};
+    const isolation = data.isolation_forest?.[ip] || {};
+    const tree = data.decision_tree?.[ip] || "Necunoscut";
+    const blocked = isBlocked(ip);
+
+    $("ipDetails").innerHTML = `
+        <h3>${esc(ip)}</h3>
+        <div class="metric"><span>Total cereri</span><strong>${nr(requests)}</strong></div>
+        <div class="metric"><span>Scor de risc</span><strong>${nr(rule.score)} / 100</strong></div>
+        <div class="metric"><span>Clasificare</span><strong>${esc(rule.classification || "Necunoscut")}</strong></div>
+        <div class="metric"><span>Decision Tree</span><strong>${esc(tree)}</strong></div>
+        <div class="metric"><span>Isolation Forest</span><strong>${esc(isolation.classification || "Necunoscut")}</strong></div>
+        <div class="metric"><span>Scor anomalie</span><strong>${esc(isolation.score ?? "N/A")}</strong></div>
+        <div class="metric"><span>Nivel Leaky Bucket</span><strong>${nr(bucket.level)}</strong></div>
+        <div class="metric"><span>Cereri respinse (simulare)</span><strong>${nr(bucket.blocked)}</strong></div>
+    `;
+
+    $("modalActions").innerHTML = blocked
+        ? '<button class="btn unblock" id="blockBtn">Deblochează IP</button>'
+        : '<button class="btn block" id="blockBtn">Blochează IP</button>';
+
+    $("blockBtn").onclick = async () => {
+        const button = $("blockBtn");
+        button.disabled = true;
+
+        const success = await changeBlockedStatus(ip, !blocked);
+
+        if(!success) button.disabled = false;
+    };
+
+    $("ipModal").style.display = "flex";
+}
+
+/* DASHBOARD */
+
+function updateDashboard(d) {
+    data = d;
+
+    const statuses = d.statuses || {};
+    const paths = d.paths || {};
+    const ips = d.ips || {};
+    const total = Number(d.total || 0);
+
+    let errors = 0;
+
+    for(const [code,count] of Object.entries(statuses)) {
+        if(String(code)[0] === "4" || String(code)[0] === "5") {
+            errors += Number(count);
+        }
+    }
+
+    const rate = total ? errors / total * 100 : 0;
+
+    $("total").textContent = nr(total);
+    $("unique").textContent = nr(Object.keys(paths).length);
+    $("ip-count").textContent = nr(Object.keys(ips).length);
+    $("errors").textContent = rate.toFixed(1).replace(".",",") + "%";
+    $("error-count").textContent = nr(errors) + " răspunsuri 4xx / 5xx";
+
+    $("errors").style.color = rate >= 20
+        ? "var(--red)"
+        : rate >= 5 ? "var(--yellow)" : "var(--green)";
+
+    list("statuses", Object.entries(d.status_distribution || {})
+        .sort((a,b) => a[0].localeCompare(b[0]))
+        .map(([code,p]) => createRow(
+            `${descriptions[code] || "HTTP"} (${code})`,
+            statuses[code],p
+        )));
+
+    list("methods", Object.entries(d.method_distribution || {})
+        .sort((a,b) => b[1] - a[1])
+        .map(([method,p]) => createRow(
+            methods[method] || method,
+            d.methods?.[method],p
+        )));
+
+    list("paths", (d.top_paths || [])
+        .map(x => createRow(x.path,x.count,x.percentage)));
+
+    const ma = d.moving_average || {};
+
+    $("ma-current").textContent = nr(ma.current);
+    $("ma-average").textContent = nr(ma.average);
+    $("ma-status").textContent = ma.anomaly ? "Anomalie" : "Normal";
+    $("ma-status").className = "tag " + (ma.anomaly ? "red" : "green");
+
+    const buckets = Object.values(d.leaky_bucket || {});
+    let bucketBlocked = 0;
+    let maxLevel = 0;
+
+    buckets.forEach(b => {
+        bucketBlocked += Number(b.blocked || 0);
+        maxLevel = Math.max(maxLevel,Number(b.level || 0));
+    });
+
+    $("bucket-count").textContent = nr(buckets.length);
+    $("bucket-blocked").textContent = nr(bucketBlocked);
+    $("bucket-level").textContent = maxLevel.toFixed(1) + " / 20";
+
+    list("suspect-ips", Object.entries(d.suspect_ips || {})
+        .map(([ip,info]) => createIP(
+            ip,
+            `${info.requests_per_minute} cereri/minut · ${info.reason}`,
+            "Suspect","red"
+        )));
+
+    const anomalies = Object.entries(d.isolation_forest || {})
+        .filter(([ip,info]) => info.classification === "Anomaly")
+        .sort((a,b) => Number(b[1].score) - Number(a[1].score));
+
+    list("isolation-ips", anomalies.map(([ip,info]) =>
+        createIP(ip,"Scor: " + info.score,"Anomalie","red")
+    ));
+
+    updateRules();
+
+    list("tree-ips", Object.entries(d.decision_tree || {})
+        .map(([ip,result]) => createIP(
+            ip,"Clasificare prin Decision Tree",
+            result,result === "Suspicious" ? "red" : "green"
+        )));
+
+    renderBlockedIPs();
+
+    $("last-update").textContent =
+        "Ultima actualizare: " + (d.last_update || "-");
+}
+
+function updateRules() {
+    if(!data) return;
+
+    const query = $("ruleSearch").value.toLowerCase();
+    const filter = $("riskFilter").value;
+
+    const entries = Object.entries(data.rule_based_classification || {})
+        .filter(([ip,info]) =>
+            ip.toLowerCase().includes(query) &&
+            (filter === "all" || info.classification === filter)
+        )
+        .sort((a,b) => b[1].score - a[1].score);
+
+    list("rule-ips",entries.map(([ip,info]) => {
+        const colors = {
+            "Low Risk":"green",
+            "Medium Risk":"yellow",
+            "High Risk":"red"
+        };
+
+        return createIP(
+            ip,`Scor: ${info.score} / 100`,
+            info.classification,colors[info.classification] || "blue"
+        );
+    }));
+}
+
+/* ACTUALIZARE DATE */
+
+async function refresh() {
+    if(resetting || paused || refreshing) return;
+
+    refreshing = true;
+
+    try {
+        const result = await requestJSON(API_URL);
+
+        updateDashboard(result._source || result);
+
+        await loadBlockedIPs();
+
+        $("connection").textContent = "● Conectat";
+        $("connection").style.color = "var(--green)";
+
+    } catch(error) {
+        console.error("Eroare dashboard:",error);
+
+        $("connection").textContent = "● Server indisponibil";
+        $("connection").style.color = "var(--red)";
+
+    } finally {
+        refreshing = false;
+    }
+}
+
+function setPaused(value) {
+    paused = value;
+
+    clearInterval(timer);
+
+    $("pauseBtn").textContent = paused ? "▶ Reia" : "Ⅱ Pauză";
+
+    if(!paused) {
+        refresh();
+        timer = setInterval(refresh,5000);
+    }
+}
+
+/* RESET DATABASE */
+
+async function resetDatabase() {
+    if(resetting) return;
+
+    if(!confirm(
+        "Dorești să ștergi definitiv indexul nginx-statistics?\n\n" +
+        "Toate statisticile vor fi pierdute."
+    )) return;
+
+    resetting = true;
+    clearInterval(timer);
+
+    $("resetBtn").disabled = true;
+    $("resetBtn").textContent = "⏳ Resetare...";
+
+    try {
+        await requestJSON(RESET_URL,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({confirm:true})
+        });
+
+        data = null;
+        blockedIPs = [];
+
+        [
+            "total","unique","ip-count","error-count",
+            "ma-current","ma-average","bucket-count","bucket-blocked"
+        ].forEach(id => $(id).textContent = "0");
+
+        $("errors").textContent = "0%";
+        $("bucket-level").textContent = "0 / 20";
+        $("ma-status").textContent = "Normal";
+        $("ma-status").className = "tag green";
+
+        [
+            "statuses","methods","paths","suspect-ips",
+            "isolation-ips","rule-ips","tree-ips"
+        ].forEach(id => list(id,[]));
+
+        renderBlockedIPs();
+
+        $("last-update").textContent = "Indexul a fost șters.";
+
+        alert("Baza de date a fost resetată.");
+
+    } catch(error) {
+        alert("Resetarea a eșuat: " + error.message);
+
+    } finally {
+        resetting = false;
+        $("resetBtn").disabled = false;
+        $("resetBtn").textContent = "↻ Reset Database";
+
+        if(!paused) {
+            refresh();
+            timer = setInterval(refresh,5000);
+        }
+    }
+}
+
+/* EXPORT CSV */
+
+function exportCSV() {
+    if(!data) {
+        alert("Nu există date pentru export.");
+        return;
+    }
+
+    const rows = [[
+        "IP","Cereri","Scor","Clasificare",
+        "Decision Tree","Isolation Forest","Blocat"
+    ]];
+
+    for(const [ip,count] of Object.entries(data.ips || {})) {
+        const rule = data.rule_based_classification?.[ip] || {};
+        const isolation = data.isolation_forest?.[ip] || {};
+
+        rows.push([
+            ip,count,rule.score ?? "",
+            rule.classification ?? "",
+            data.decision_tree?.[ip] || "",
+            isolation.classification || "",
+            isBlocked(ip) ? "DA" : "NU"
+        ]);
+    }
+
+    const csv = "\uFEFF" + rows.map(row =>
+        row.map(value =>
+            '"' + String(value).replace(/"/g,'""') + '"'
+        ).join(";")
+    ).join("\r\n");
+
+    const blob = new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "netwatch-report.csv";
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+/* EVENIMENTE */
+
+$("refreshBtn").onclick = refresh;
+$("pauseBtn").onclick = () => setPaused(!paused);
+$("themeBtn").onclick = () => document.body.classList.toggle("light");
+$("exportBtn").onclick = exportCSV;
+$("resetBtn").onclick = resetDatabase;
+
+$("ruleSearch").oninput = updateRules;
+$("riskFilter").onchange = updateRules;
+$("addBlockedBtn").onclick = addBlockedIP;
+
+$("newBlockedIP").addEventListener("keydown",event => {
+    if(event.key === "Enter") addBlockedIP();
+});
+
+$("blocked-ips").addEventListener("click",async event => {
+    const button = event.target.closest("[data-unblock]");
+    if(!button) return;
+
+    button.disabled = true;
+
+    const success = await changeBlockedStatus(
+        button.dataset.unblock,false
+    );
+
+    if(!success) button.disabled = false;
+});
+
+$("ipModal").addEventListener("click",event => {
+    if(event.target === $("ipModal")) {
+        $("ipModal").style.display = "none";
+        currentIP = null;
+    }
+});
+
+$("closeModal").onclick = () => {
+    $("ipModal").style.display = "none";
+    currentIP = null;
+};
+
+document.addEventListener("click",event => {
+    const row = event.target.closest(".ip-row[data-ip]");
+    if(row) openIP(row.dataset.ip);
+});
+
+/* PORNIRE */
+
+refresh();
+timer = setInterval(refresh,5000);
+
+</script>
+</body>
+</html>
